@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/
+.vercel/
 .env
 .env.local
 .env.*.local
@@ -13,3 +14,5 @@ __pycache__/
 *.pyc
 .venv/
 tmp/
+
+.vercel
