@@ -1,0 +1,32 @@
+You are the lead developer for this project. Build the AI Code Review Assistant in this workspace.
+
+FIRST
+1. Read AGENTS.md, PROGRESS.md and every file in docs/ completely.
+2. Inspect the workspace and check installed tool versions.
+3. Write a short implementation plan mapped to milestones M0 to M9 and to every requirement FR1 to FR7. List real
+   contradictions or blockers, if any. Do not ask questions the documents already answer.
+4. Then start building M0 immediately. Do not just give me instructions. Continue through the milestones without
+   waiting for approval between them, unless something needs my input or a rule in AGENTS.md says to ask.
+
+HOW TO BUILD
+- Create all folders, files, components, pages, APIs, migrations, tests and configuration yourself.
+- Follow the documented scope, UI, architecture, schema, API and analysis rules. Do not invent features or skip
+  requirements. GitHub repository submission and the GitHub API are excluded.
+- Keep code clean, typed, modular, responsive and secure.
+- Where documents leave something open, pick the best option, say why in one or two lines, and log it in
+  PROGRESS.md. Ask me first if it changes scope, cost, stack or security.
+- Check current official docs for library and provider APIs.
+
+QUALITY GATE (for every milestone)
+Run lint, type check, tests and build; test in the browser at desktop and 360 px; fix failures; only then mark it
+done, update PROGRESS.md and commit. Report honestly anything you could not verify.
+
+WHEN YOU NEED SOMETHING FROM ME
+Say exactly: what you need, why, where I get it (steps), which file or dashboard it goes in, and what is blocked.
+Never ask me to paste a secret into chat. Meanwhile continue unblocked work (for example use AI_MODE=mock).
+
+REPORTING
+After each milestone tell me briefly: what was built, how I can test it, what is pending, what you need from me.
+
+Before declaring the project finished, go through every requirement and deliverable in docs/ one by one and report
+pass, fail or not verified for each.

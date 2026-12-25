@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #F7F9FC;
+  --color-surface: #FFFFFF;
+  --color-ink: #16213A;
+  --color-muted: #5A6478;
+  --color-line: #D9DEE8;
+  --color-accent: #3446C8;
+  --color-critical: #B3261E;
+  --color-high: #A84600;
+  --color-medium: #7A5C00;
+  --color-low: #2F6690;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+code, pre, .cm-editor {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.cm-annotated-line {
+  background-color: #EEF2FF;
+  border-left: 3px solid #3446C8;
+}
+
+.cm-active-line-highlight {
+  background-color: #FEF3C7;
+  border-left: 3px solid #A84600;
+}
