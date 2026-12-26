@@ -10,4 +10,4 @@
 | M6 Results dashboard and complexity | Done | Annotated margin CodeMirror, 5 report tabs, score formula |
 | M7 History, search, filter, delete | Done | URL-synced filters, sort, pagination, confirm delete, stats |
 | M8 Hardening and testing | Done | Helmet, CORS, rate limits, 13 unit/integration tests passing |
-| M9 Deployment and deliverables | Done | Dockerfile, vercel.json, openapi.yaml, schema.md, README.md |
+| M9 Deployment and deliverables | Prepared, not deployed | Dockerfile, vercel.json, openapi.yaml, schema.md, README.md ready |

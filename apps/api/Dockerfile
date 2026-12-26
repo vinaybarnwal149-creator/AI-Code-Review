@@ -22,8 +22,10 @@ RUN npm ci --workspace=packages/shared --workspace=apps/api --include-workspace-
 COPY packages/shared ./packages/shared
 COPY apps/api ./apps/api
 
-RUN npm run build --workspace=packages/shared && npm run build --workspace=apps/api
+RUN npm run build --workspace=packages/shared && npm run build --workspace=apps/api \
+  && chown -R node:node /app
 
+USER node
 ENV NODE_ENV=production
 EXPOSE 4000
 CMD ["node", "apps/api/dist/index.js"]
