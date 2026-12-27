@@ -198,7 +198,13 @@ export function ReportPage() {
 
       {data.status === 'partial' && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-[#F4C8A8] bg-[#FFF0E5] p-4 text-sm text-[#A84600]">
-          <span>Static analysis finished, but the AI review didn&apos;t. Retry AI review.</span>
+          <span>
+            Static analysis finished, but the AI review didn&apos;t.
+            {data.errorMessage && !data.errorMessage.startsWith('Static analysis finished')
+              ? ` (${data.errorMessage})`
+              : ''}{' '}
+            Retry AI review.
+          </span>
           <button
             type="button"
             onClick={() => retryMutation.mutate()}

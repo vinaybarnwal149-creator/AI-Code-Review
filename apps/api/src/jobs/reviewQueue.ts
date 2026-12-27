@@ -3,6 +3,7 @@ import {
   getHighestSeverity,
   type AiReviewOutput,
 } from '@ai-review/shared';
+import { classifyAiError, redactSecrets } from '../ai/errors.js';
 import type { AiProvider } from '../ai/types.js';
 import { runStaticAnalysis } from '../analyzers/index.js';
 import type { StaticFinding } from '../analyzers/types.js';
@@ -109,8 +110,13 @@ export class ReviewQueue {
           })),
           staticFindings,
         });
-      } catch {
-        aiError = 'Static analysis finished, but the AI review did not complete. Retry AI review.';
+      } catch (err) {
+        const classified = classifyAiError(err);
+        const detail = redactSecrets(err instanceof Error ? err.message : String(err));
+        console.error(
+          `[ai-error] reviewId=${job.reviewId} code=${classified.code} detail=${detail}`,
+        );
+        aiError = classified.safeMessage;
       }
 
       const allFindings: SaveReviewResultInput['findings'] = staticFindings.map((f) => ({ ...f }));
