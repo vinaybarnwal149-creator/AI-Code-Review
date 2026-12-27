@@ -18,7 +18,7 @@ Full-stack TypeScript SaaS for automated static analysis, AST complexity metrics
 ## Environment Variables
 Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env`.
 - Leave `SUPABASE_URL` empty to run in local memory/auth mode for development and testing.
-- Set `AI_MODE=live` and `GEMINI_API_KEY` to use Google Gemini (`GEMINI_MODEL`, default `gemini-2.5-flash`).
+- Set `AI_MODE=live` and `GEMINI_API_KEY` to use Google Gemini (`GEMINI_MODEL`, default `gemini-3.8-flash`).
 
 ## Limits
 - Paste: max 50,000 characters

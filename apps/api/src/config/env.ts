@@ -9,7 +9,7 @@ const envSchema = z.object({
   SUPABASE_PUBLISHABLE_KEY: z.string().optional().default(''),
   SUPABASE_SECRET_KEY: z.string().optional().default(''),
   GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
   AI_MODE: z.enum(['live', 'mock']).default('mock'),
   STORAGE_MODE: z.enum(['auto', 'supabase', 'memory']).default('auto'),
   REVIEWS_PER_HOUR: z.coerce.number().int().min(1).default(10),
