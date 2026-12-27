@@ -10,4 +10,4 @@
 | M6 Results dashboard and complexity | Done | Annotated margin CodeMirror, 5 report tabs, score formula |
 | M7 History, search, filter, delete | Done | URL-synced filters, sort, pagination, confirm delete, stats |
 | M8 Hardening and testing | Done | Helmet, CORS, rate limits, 13 unit/integration tests passing |
-| M9 Deployment and deliverables | Prepared, not deployed | Dockerfile, vercel.json, openapi.yaml, schema.md, README.md ready |
+| M9 Deployment and deliverables | Done | Live: https://ai-code-review-web-navy.vercel.app and https://ai-code-review-api-x77v.onrender.com (clean code 99/100, buggy code 0/100 with static + AI findings) |
