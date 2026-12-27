@@ -213,7 +213,7 @@ export async function analyzeJsFile(
   }
 
   // Hardcoded secret quick check
-  const secretRegex = /(?:api[_-]?key|secret|password|token)\s*[:=]\s*['"][A-Za-z0-9_-]{12,}['"]/gi;
+  const secretRegex = /(?:api[_-]?key|secret|password|passwd|pwd|token|private[_-]?key)\s*[:=]\s*['"][A-Za-z0-9_-]{8,}['"]/gi;
   const lines = content.split(/\r?\n/);
   lines.forEach((line, idx) => {
     if (secretRegex.test(line)) {

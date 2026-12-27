@@ -89,4 +89,25 @@ export function Badge({ label }: { label: string }) {
     expect(pyRes.fileResults[1].findings.some((f) => f.category === 'unused')).toBe(true);
     expect(pyRes.fileResults[2].metrics.totalLines).toBe(1);
   });
+
+  it('ignores module-level Python variables, ignores C0304, and flags hardcoded secrets as critical', async () => {
+    const pyCode = [
+      'MODULE_SETTING = "enabled"',
+      'db_password = "hardcoded-password-123"',
+      'def helper():',
+      '    local_unused = 42',
+      '    return 1',
+    ].join('\n'); // intentionally no trailing newline (C0304)
+
+    const res = await runStaticAnalysis([
+      { fileName: 'cfg.py', language: 'python', content: pyCode },
+    ]);
+    const findings = res.fileResults[0].findings;
+    expect(findings.some((f) => f.issue.includes('MODULE_SETTING'))).toBe(false);
+    expect(findings.some((f) => f.issue.includes('local_unused') && f.category === 'unused')).toBe(true);
+    expect(findings.some((f) => f.ruleId === 'C0304')).toBe(false);
+    expect(
+      findings.some((f) => f.category === 'security' && f.severity === 'critical'),
+    ).toBe(true);
+  });
 });

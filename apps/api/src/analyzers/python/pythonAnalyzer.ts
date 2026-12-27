@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { LIMITS, type FileMetrics, type FunctionComplexity } from '@ai-review/shared';
+import { LIMITS, type FileMetrics, type FunctionComplexity, type Severity } from '@ai-review/shared';
+import { mergeStaticFindings } from '../common/mergeFindings.js';
 import type { FileAnalysisResult, StaticFinding } from '../types.js';
 
 const execFileAsync = promisify(execFile);
@@ -63,7 +64,6 @@ for node in ast.walk(tree):
 # Basic static checks via AST
 findings = []
 imported = {}
-assigned = {}
 used = set()
 
 for node in ast.walk(tree):
@@ -77,21 +77,56 @@ for node in ast.walk(tree):
                 name = alias.asname or alias.name
                 imported[name] = node.lineno
     elif isinstance(node, ast.Name):
-        if isinstance(node.ctx, ast.Store):
-            assigned.setdefault(node.id, node.lineno)
-        elif isinstance(node.ctx, ast.Load):
+        if isinstance(node.ctx, ast.Load):
             used.add(node.id)
+    elif isinstance(node, ast.Assign):
+        # Detect hardcoded password/secret literals
+        if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str) and len(node.value.value) >= 4:
+            for target in node.targets:
+                if isinstance(target, ast.Name) and any(k in target.id.lower() for k in ('password', 'passwd', 'secret', 'api_key', 'apikey', 'token')):
+                    findings.append({
+                        "severity": "critical",
+                        "category": "security",
+                        "ruleId": "B105",
+                        "issue": f"Possible hardcoded password or secret in '{target.id}'",
+                        "explanation": "Hardcoded credentials in source code can be exposed if committed or shared.",
+                        "suggestedFix": "Load secrets from environment variables (e.g. os.environ.get(...)).",
+                        "lineNumber": node.lineno
+                    })
     elif isinstance(node, ast.Call):
         if isinstance(node.func, ast.Name) and node.func.id in ('eval', 'exec'):
             findings.append({
                 "severity": "critical",
                 "category": "security",
-                "ruleId": "B307",
+                "ruleId": "B307" if node.func.id == 'eval' else "B102",
                 "issue": f"Use of dangerous built-in {node.func.id}()",
                 "explanation": f"Calling {node.func.id}() on untrusted input allows arbitrary code execution.",
                 "suggestedFix": "Use ast.literal_eval() or explicit parsing instead.",
                 "lineNumber": node.lineno
             })
+
+# Only report function-local unused variables (not module-level variables)
+for fn_node in ast.walk(tree):
+    if isinstance(fn_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        fn_assigned = {}
+        fn_used = set()
+        for child in ast.walk(fn_node):
+            if isinstance(child, ast.Name):
+                if isinstance(child.ctx, ast.Store):
+                    fn_assigned.setdefault(child.id, child.lineno)
+                elif isinstance(child.ctx, ast.Load):
+                    fn_used.add(child.id)
+        for name, line in fn_assigned.items():
+            if name not in fn_used and not name.startswith('_'):
+                findings.append({
+                    "severity": "medium",
+                    "category": "unused",
+                    "ruleId": "W0612",
+                    "issue": f"Unused variable '{name}'",
+                    "explanation": f"Local variable '{name}' is assigned in '{fn_node.name}' but never used.",
+                    "suggestedFix": f"Remove '{name}' or prefix with '_' if intentional.",
+                    "lineNumber": line
+                })
 
 for name, line in imported.items():
     if name not in used and not name.startswith('_'):
@@ -102,18 +137,6 @@ for name, line in imported.items():
             "issue": f"Unused import '{name}'",
             "explanation": f"'{name}' is imported but never referenced.",
             "suggestedFix": f"Remove the unused import '{name}'.",
-            "lineNumber": line
-        })
-
-for name, line in assigned.items():
-    if name not in used and not name.startswith('_'):
-        findings.append({
-            "severity": "medium",
-            "category": "unused",
-            "ruleId": "W0612",
-            "issue": f"Unused variable '{name}'",
-            "explanation": f"Variable '{name}' is assigned but never used.",
-            "suggestedFix": f"Remove '{name}' or prefix with '_' if intentional.",
             "lineNumber": line
         })
 
@@ -238,7 +261,7 @@ export async function analyzePythonFile(
         '-m',
         'pylint',
         '--output-format=json',
-        '--disable=import-error,missing-module-docstring,missing-function-docstring,missing-class-docstring',
+        '--disable=import-error,missing-module-docstring,missing-function-docstring,missing-class-docstring,missing-final-newline',
         targetPath,
       ]);
       if (pylintRes.stdout.trim().startsWith('[')) {
@@ -251,10 +274,12 @@ export async function analyzePythonFile(
           }>;
           for (const item of items) {
             const ruleId = item['message-id'];
-            // Avoid duplicating AST findings
+            if (ruleId === 'C0304') continue;
+            // Avoid duplicating exact ruleId on same line
             if (findings.some((f) => f.ruleId === ruleId && f.lineNumber === item.line)) continue;
-            const severity =
-              ruleId === 'E0001'
+            const isSecEval = ruleId === 'W0123' || ruleId === 'W0122';
+            const severity: Severity =
+              ruleId === 'E0001' || isSecEval
                 ? 'critical'
                 : ruleId === 'E0602' || item.type === 'error'
                   ? 'high'
@@ -262,13 +287,15 @@ export async function analyzePythonFile(
                     ? 'medium'
                     : 'low';
             const category =
-              ruleId === 'E0602'
-                ? 'import'
-                : ruleId === 'W0611' || ruleId === 'W0612'
-                  ? 'unused'
-                  : item.type === 'error'
-                    ? 'runtime'
-                    : 'style';
+              isSecEval
+                ? 'security'
+                : ruleId === 'E0602'
+                  ? 'import'
+                  : ruleId === 'W0611' || ruleId === 'W0612'
+                    ? 'unused'
+                    : item.type === 'error'
+                      ? 'runtime'
+                      : 'style';
             findings.push({
               severity,
               category,
@@ -302,8 +329,15 @@ export async function analyzePythonFile(
               continue;
             }
             const sev = r.issue_severity.toUpperCase();
+            const isCriticalBandit = ['B105', 'B106', 'B107', 'B307', 'B102'].includes(r.test_id);
             findings.push({
-              severity: sev === 'HIGH' ? 'high' : sev === 'MEDIUM' ? 'medium' : 'low',
+              severity: isCriticalBandit
+                ? 'critical'
+                : sev === 'HIGH'
+                  ? 'high'
+                  : sev === 'MEDIUM'
+                    ? 'medium'
+                    : 'low',
               category: 'security',
               source: 'static',
               ruleId: r.test_id,
@@ -338,5 +372,5 @@ export async function analyzePythonFile(
     await rm(tmpDir, { recursive: true, force: true });
   }
 
-  return { fileName, language: 'python', findings, metrics };
+  return { fileName, language: 'python', findings: mergeStaticFindings(findings), metrics };
 }

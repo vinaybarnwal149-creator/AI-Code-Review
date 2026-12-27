@@ -5,6 +5,7 @@ import {
 } from '@ai-review/shared';
 import { classifyAiError, redactSecrets } from '../ai/errors.js';
 import type { AiProvider } from '../ai/types.js';
+import { dedupeAiFindings } from '../analyzers/common/mergeFindings.js';
 import { runStaticAnalysis } from '../analyzers/index.js';
 import type { StaticFinding } from '../analyzers/types.js';
 import type { ReviewMetricsSummary, ReviewRepository, SaveReviewResultInput } from '../db/types.js';
@@ -121,26 +122,19 @@ export class ReviewQueue {
 
       const allFindings: SaveReviewResultInput['findings'] = staticFindings.map((f) => ({ ...f }));
       if (aiOutput) {
-        for (const af of aiOutput.findings) {
-          const duplicate = allFindings.some(
-            (sf) =>
-              sf.fileName === af.fileName &&
-              sf.lineNumber === af.lineNumber &&
-              sf.issue.toLowerCase() === af.issue.toLowerCase(),
-          );
-          if (!duplicate) {
-            allFindings.push({
-              severity: af.severity,
-              category: af.category,
-              source: 'ai',
-              ruleId: null,
-              issue: af.issue,
-              explanation: af.explanation,
-              suggestedFix: af.suggestedFix ?? null,
-              fileName: af.fileName,
-              lineNumber: af.lineNumber,
-            });
-          }
+        const uniqueAiFindings = dedupeAiFindings(allFindings, aiOutput.findings);
+        for (const af of uniqueAiFindings) {
+          allFindings.push({
+            severity: af.severity,
+            category: af.category,
+            source: 'ai',
+            ruleId: null,
+            issue: af.issue,
+            explanation: af.explanation,
+            suggestedFix: af.suggestedFix ?? null,
+            fileName: af.fileName,
+            lineNumber: af.lineNumber,
+          });
         }
       }
 
